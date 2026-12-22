@@ -72,3 +72,26 @@ alter table public.debts enable row level security;
 alter table public.payments enable row level security;
 alter table public.reminder_settings enable row level security;
 alter table public.sms_outbox enable row level security;
+
+-- Force RLS even for the table-owning application database role.
+alter table public.debts force row level security;
+alter table public.payments force row level security;
+alter table public.reminder_settings force row level security;
+alter table public.sms_outbox force row level security;
+
+drop policy if exists qadaa_debts_owner on public.debts;
+create policy qadaa_debts_owner on public.debts
+ using (owner_id = nullif(current_setting('app.user_id',true),'')::uuid)
+ with check (owner_id = nullif(current_setting('app.user_id',true),'')::uuid);
+drop policy if exists qadaa_payments_owner on public.payments;
+create policy qadaa_payments_owner on public.payments
+ using (owner_id = nullif(current_setting('app.user_id',true),'')::uuid)
+ with check (owner_id = nullif(current_setting('app.user_id',true),'')::uuid);
+drop policy if exists qadaa_reminders_owner on public.reminder_settings;
+create policy qadaa_reminders_owner on public.reminder_settings
+ using (owner_id = nullif(current_setting('app.user_id',true),'')::uuid)
+ with check (owner_id = nullif(current_setting('app.user_id',true),'')::uuid);
+drop policy if exists qadaa_sms_owner on public.sms_outbox;
+create policy qadaa_sms_owner on public.sms_outbox
+ using (owner_id = nullif(current_setting('app.user_id',true),'')::uuid)
+ with check (owner_id = nullif(current_setting('app.user_id',true),'')::uuid);
