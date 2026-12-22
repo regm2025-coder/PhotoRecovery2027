@@ -1,18 +1,38 @@
-# قضاء الديون — Neon backend foundation
+# قضاء الديون — تجهيز الحسابات السحابية
 
-This branch contains the first secure backend layer for the multi-account app.
+## نموذج الحسابات
+- أي شخص يستطيع إنشاء حسابه بالبريد الإلكتروني وكلمة المرور.
+- لا يوجد مدير عام أو حساب مشترك.
+- كل دين ودفعة مرتبطان بمعرّف مستخدم Neon Auth الذي تم التحقق من جلسته.
+- لا يقبل الخادم معرّف صاحب الحساب من المتصفح؛ يستخرجه من JWT موثّق.
+- طبقة RLS مفعّلة مع FORCE ROW LEVEL SECURITY وسياسات تربط السجلات بسياق المستخدم داخل المعاملة.
 
-## Account model
-- Anyone can create their own account through Neon Auth (email/password).
-- There is no application-wide administrator.
-- Every debt, payment, and reminder row belongs to the authenticated Neon Auth user.
-- API requests verify a Neon Auth JWT against the branch JWKS and scope every SQL query by the verified token subject. Never accept an owner ID from the browser.
+## Neon
+المشروع المخصص: `wild-sea-17565871`، الفرع `production`، قاعدة البيانات `neondb`.
+تم تفعيل Neon Auth Managed Better Auth، كما تم إنشاء الجداول التالية في مخطط public:
+- debts
+- payments
+- reminder_settings
+- sms_outbox
 
-## Neon database
-Apply `neon/migrations/20261222170000_qadaa_neon_schema.sql` to the dedicated Qadaa Neon production branch only. It references `neon_auth."user"(id)`, the managed Neon Auth user table. The API uses `NEON_DATABASE_URL`, `NEON_AUTH_BASE_URL`, and `NEON_AUTH_JWKS_URL`.
+ملف المخطط المرجعي: `neon/migrations/20261222170000_qadaa_neon_schema.sql`.
 
-## Vercel environment
-Set the three variables above in Vercel for the project. Use the pooled Neon connection string for `NEON_DATABASE_URL`. Do not expose it as a browser variable. Add the final deployed app origin to Neon Auth trusted origins before enabling sign-up from that origin.
+## إعداد Vercel المطلوب قبل التشغيل
+يجب إنشاء/ربط مشروع Vercel بهذا المستودع ثم إضافة المتغيرات التالية في إعدادات المشروع (Production وPreview حسب بيئة الاختبار):
+- `NEON_DATABASE_URL`: سلسلة اتصال Neon pooled، سرية على الخادم فقط.
+- `NEON_AUTH_BASE_URL`: عنوان Neon Auth لهذا الفرع.
+- `NEON_AUTH_JWKS_URL`: عنوان JWKS لهذا الفرع.
 
-## Important
-The existing `index.html` remains a localStorage prototype at this stage. This backend is not yet wired into the UI, and no production deployment or end-to-end test is claimed.
+لا تضع `NEON_DATABASE_URL` في متغير يبدأ بـ `VITE_` أو `NEXT_PUBLIC_`، ولا تضعه في ملفات الواجهة.
+
+بعد معرفة عنوان Vercel النهائي، أضف أصل الموقع (origin) إلى قائمة Neon Auth Trusted Origins. لا يمكن إتمام هذه الخطوة قبل تحديد النطاق الفعلي.
+
+## حالة التنفيذ
+- واجهة تسجيل الحساب والدخول والخروج مرتبطة مبدئياً بعميل Neon Auth.
+- عمليات الديون والدفعات تستخدم `/api/debts` مع JWT.
+- عامل الخدمة لا يخزّن استجابات `/api/` حتى لا تبقى بيانات حساب في ذاكرة التخزين المؤقت عند تبديل الحسابات.
+- فحص GitHub Actions لسلامة صياغة ملف API نجح.
+- قاعدة Neon أظهرت FORCE RLS وسياسات المالك للجداول الأربع.
+
+## ما لم يكتمل
+لا يوجد حتى الآن مشروع Vercel مرتبط بهذا المستودع، ولم تُضبط متغيرات بيئة Vercel أو Trusted Origin للنطاق النهائي، ولم يجر اختبار متصفح فعلي لإنشاء حسابين والتأكد من عزل البيانات. لذلك لا تعتبر النسخة جاهزة للاستخدام المالي الحقيقي أو النشر العام بعد.
