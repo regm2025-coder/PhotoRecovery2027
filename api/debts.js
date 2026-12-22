@@ -1,13 +1,21 @@
 import { Pool } from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const pool = new Pool({ connectionString: process.env.NEON_DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 3 });
-const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
+let pool;
+let jwks;
+function getPool() {
+ if(!pool) pool=new Pool({ connectionString: process.env.NEON_DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 3 });
+ return pool;
+}
+function getJwks() {
+ if(!jwks) jwks=createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
+ return jwks;
+}
 
 async function getOwner(req) {
   const match = String(req.headers.authorization || "").match(/^Bearer (.+)$/i);
   if (!match) return null;
-  const { payload } = await jwtVerify(match[1], jwks, { issuer: process.env.NEON_AUTH_BASE_URL });
+  const { payload } = await jwtVerify(match[1], getJwks(), { issuer: process.env.NEON_AUTH_BASE_URL });
   return typeof payload.sub === "string" ? payload.sub : null;
 }
 const send=(res,status,body)=>res.status(status).json(body);
@@ -20,7 +28,7 @@ export default async function handler(req,res) {
  let owner;
  try { owner=await getOwner(req); } catch { return send(res,401,{error:"جلسة الدخول غير صالحة"}); }
  if(!owner) return send(res,401,{error:"يرجى تسجيل الدخول"});
- const client=await pool.connect();
+ const client=await getPool().connect();
  try {
   await client.query("begin");
   await client.query("select set_config('app.user_id',$1,true)",[owner]);
