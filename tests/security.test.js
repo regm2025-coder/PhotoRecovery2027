@@ -8,6 +8,7 @@ test("API verifies Neon Auth JWT before accessing private records", async () => 
  const api = await read("../api/debts.js");
  assert.match(api, /jwtVerify\(/);
  assert.match(api, /NEON_AUTH_JWKS_URL/);
+ assert.match(api, /set local role qadaa_api/);
  assert.match(api, /set_config\('app\.user_id',\$1,true\)/);
  assert.match(api, /owner_id=\$1/);
  assert.doesNotMatch(api, /req\.body\.owner_id/);
