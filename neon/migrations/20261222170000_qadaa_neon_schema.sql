@@ -95,3 +95,14 @@ drop policy if exists qadaa_sms_owner on public.sms_outbox;
 create policy qadaa_sms_owner on public.sms_outbox
  using (owner_id = nullif(current_setting('app.user_id',true),'')::uuid)
  with check (owner_id = nullif(current_setting('app.user_id',true),'')::uuid);
+
+-- The server connects with the Neon owner credential, then switches to this
+-- restricted role for every request. This role must never bypass RLS.
+do $$ begin
+ if not exists (select 1 from pg_roles where rolname='qadaa_api') then
+  create role qadaa_api nologin nosuperuser nocreatedb nocreaterole nobypassrls;
+ end if;
+end $$;
+grant usage on schema public to qadaa_api;
+grant select,insert,update,delete on public.debts,public.payments,public.reminder_settings,public.sms_outbox to qadaa_api;
+grant qadaa_api to neondb_owner;
