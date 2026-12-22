@@ -52,8 +52,12 @@ export default async function handler(req,res) {
   if(req.method==="PATCH") {
    const b=req.body||{};
    if(!validDebt(b)) {await client.query("rollback");return send(res,400,{error:"بيانات الدين غير صحيحة"});}
+   const current=await client.query("select id from public.debts where id=$1 and owner_id=$2 for update",[id,owner]);
+   if(!current.rowCount){await client.query("rollback");return send(res,404,{error:"الدين غير موجود"});}
+   const paid=await client.query("select coalesce(sum(amount),0) as total from public.payments where debt_id=$1 and owner_id=$2",[id,owner]);
+   if(Number(b.principal)<Number(paid.rows[0].total)){await client.query("rollback");return send(res,400,{error:"لا يمكن جعل قيمة الدين أقل من المبلغ المسدّد"});}
    const saved=await client.query("update public.debts set customer_name=$3,customer_phone=$4,principal=$5,debt_date=coalesce($6::date,debt_date),notes=$7,updated_at=now() where id=$1 and owner_id=$2 returning *",[id,owner,b.customer_name.trim(),String(b.customer_phone||"").slice(0,20),Number(b.principal),b.debt_date||null,String(b.notes||"").slice(0,1000)]);
-   await client.query("commit");return saved.rowCount?send(res,200,{debt:saved.rows[0]}):send(res,404,{error:"الدين غير موجود"});
+   await client.query("commit");return send(res,200,{debt:saved.rows[0]});
   }
   const gone=await client.query("delete from public.debts where id=$1 and owner_id=$2 returning id",[id,owner]);
   await client.query("commit");return gone.rowCount?send(res,200,{deleted:true}):send(res,404,{error:"الدين غير موجود"});
