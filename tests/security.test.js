@@ -29,7 +29,7 @@ test("browser app keeps the session first-party and stores no debts on the devic
  assert.match(app, /sign-in\/email/);
  assert.match(app, /Authorization/);
  assert.doesNotMatch(app, /localStorage|indexedDB|https:\/\/esm\.sh/);
- assert.ok(vercel.rewrites.some(r => r.source === "/api/auth/:path*"));
+ assert.ok(vercel.rewrites.some(r => r.destination === "/api/auth?path=:path*"));
 });
 
 test("service worker never caches private API responses", async () => {

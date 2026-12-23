@@ -15,7 +15,7 @@
 
 ## البنية
 - الواجهة: `index.html` و`app.js` و`sw.js`.
-- المصادقة: `/api/auth/*` يمرَّر عبر `vercel.json` إلى Neon Auth حتى يبقى ملف الجلسة على نطاق التطبيق.
+- المصادقة: `/api/auth/*` يمرَّر عبر `api/auth.js` إلى Neon Auth حتى يبقى ملف الجلسة على نطاق التطبيق.
 - API: `api/debts.js`.
 - قاعدة البيانات: Neon PostgreSQL، ومخططها في `neon/migrations/`.
 - إعدادات الربط موضحة في `NEON_BACKEND_SETUP.md`.

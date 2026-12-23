@@ -30,5 +30,5 @@
 ## حالة التنفيذ
 - مشروع Vercel `qadaa-debt-app` مرتبط بالمستودع، وينشر الفرع `main` تلقائياً.
 - يجب أن يبقى `https://qadaa-debt-app.vercel.app` ضمن Trusted Domains في Neon Auth.
-- رابط المصادقة مكرر في `vercel.json`؛ إذا تغيّر الفرع أو `NEON_AUTH_BASE_URL` فعدّله هناك أيضاً.
+- المتصفح يصل إلى المصادقة عبر الوسيط `api/auth.js` الذي يقرأ `NEON_AUTH_BASE_URL`.
 - JWT الصادر من Neon Auth يحمل `iss` و`aud` بقيمة أصل الرابط (origin) فقط.
