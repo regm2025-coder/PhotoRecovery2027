@@ -3,9 +3,14 @@ package com.regm2025.qadaasms;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
-import android.os.Build;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -19,22 +24,132 @@ public class MainActivity extends Activity {
     private EditText token;
     private TextView status;
     private static final int SMS_PERMISSION = 41;
+    private final int ink = Color.rgb(31, 41, 55);
+    private final int blue = Color.rgb(37, 99, 235);
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radius));
+        return shape;
+    }
+
+    private TextView text(String value, int size, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(ink);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        view.setGravity(Gravity.RIGHT);
+        view.setTextDirection(View.TEXT_DIRECTION_RTL);
+        return view;
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(28,36,28,28);
-        TextView title = new TextView(this); title.setText("قضاء الديون - مرسل الرسائل"); title.setTextSize(22); box.addView(title);
-        TextView info = new TextView(this); info.setText("اربط الهاتف مرة واحدة. ستخرج رسائل التذكير من شريحة هذا الهاتف. اجعل شريحة المحل هي شريحة SMS الافتراضية من إعدادات Android."); info.setTextSize(16); box.addView(info);
-        token = new EditText(this); token.setHint("رمز الربط"); token.setSingleLine(true); token.setTextIsSelectable(true); box.addView(token, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
-        status = new TextView(this); status.setTextSize(14); box.addView(status);
-        Button start = new Button(this); start.setText("حفظ الربط وتشغيل الرسائل"); box.addView(start);
-        Button stop = new Button(this); stop.setText("إيقاف الرسائل على هذا الهاتف"); box.addView(stop);
-        setContentView(box);
+        getWindow().setStatusBarColor(Color.WHITE);
+        getWindow().setNavigationBarColor(Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        );
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.TOP);
+        root.setPadding(dp(20), dp(24), dp(20), dp(24));
+        root.setBackgroundColor(Color.rgb(246, 248, 252));
+
+        TextView title = text("قضاء الديون", 26, true);
+        title.setTextColor(blue);
+        title.setGravity(Gravity.CENTER);
+        root.addView(title, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView subtitle = text("مرسل الرسائل النصية", 18, true);
+        subtitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
+        subtitleParams.bottomMargin = dp(20);
+        root.addView(subtitle, subtitleParams);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(20), dp(18), dp(20));
+        card.setBackground(rounded(Color.WHITE, 18));
+        card.setElevation(dp(3));
+        root.addView(card, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView info = text("اربط الهاتف مرة واحدة. ستخرج رسائل التذكير من شريحة هذا الهاتف. اجعل شريحة المحل هي شريحة SMS الافتراضية من إعدادات الهاتف.", 17, false);
+        info.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
+        infoParams.bottomMargin = dp(18);
+        card.addView(info, infoParams);
+
+        token = new EditText(this);
+        token.setHint("ألصق رمز الربط هنا");
+        token.setSingleLine(true);
+        token.setTextSize(17);
+        token.setTextColor(ink);
+        token.setHintTextColor(Color.GRAY);
+        token.setPadding(dp(14), dp(12), dp(14), dp(12));
+        token.setBackground(rounded(Color.rgb(245, 247, 250), 12));
+        card.addView(token, new LinearLayout.LayoutParams(-1, -2));
+
+        status = text("حالة التطبيق: لم يتم التحقق بعد", 16, false);
+        status.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+        statusParams.topMargin = dp(16);
+        statusParams.bottomMargin = dp(8);
+        card.addView(status, statusParams);
+
+        Button start = new Button(this);
+        start.setText("حفظ الربط وتشغيل الرسائل");
+        styleButton(start, blue, Color.WHITE);
+        LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, dp(56));
+        startParams.topMargin = dp(18);
+        card.addView(start, startParams);
+
+        Button stop = new Button(this);
+        stop.setText("إيقاف الرسائل على هذا الهاتف");
+        styleButton(stop, Color.rgb(239, 242, 247), ink);
+        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(-1, dp(54));
+        stopParams.topMargin = dp(10);
+        card.addView(stop, stopParams);
+
+        TextView note = text("ملاحظة: يحتاج الإرسال إلى اتصال بالإنترنت ورصيد رسائل SMS.", 14, false);
+        note.setTextColor(Color.rgb(100, 116, 139));
+        note.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+        noteParams.topMargin = dp(18);
+        root.addView(note, noteParams);
+
+        setContentView(root);
+
         String incoming = getIntent().getData()==null ? null : getIntent().getData().getQueryParameter("token");
         if (incoming != null) token.setText(incoming);
         start.setOnClickListener(v -> saveAndStart());
-        stop.setOnClickListener(v -> { WorkManager.getInstance(this).cancelUniqueWork(SmsWorker.WORK_NAME); TokenVault.clear(this); status.setText("تم إيقاف الإرسال على هذا الهاتف."); });
-        try { if (TokenVault.get(this).length() > 32) status.setText("هذا الهاتف مربوط بالفعل. اضغط تشغيل لتأكيد الصلاحية."); } catch(Exception ignored) {}
+        stop.setOnClickListener(v -> {
+            WorkManager.getInstance(this).cancelUniqueWork(SmsWorker.WORK_NAME);
+            TokenVault.clear(this);
+            status.setText("تم إيقاف الإرسال على هذا الهاتف.");
+        });
+        try {
+            if (TokenVault.get(this).length() > 32)
+                status.setText("هذا الهاتف مربوط بالفعل. اضغط تشغيل لتأكيد الصلاحية.");
+        } catch(Exception ignored) {}
     }
+
+    private void styleButton(Button button, int background, int foreground) {
+        button.setAllCaps(false);
+        button.setTextSize(17);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setTextColor(foreground);
+        button.setBackground(rounded(background, 14));
+        button.setPadding(dp(12), dp(8), dp(12), dp(8));
+    }
+
     private void saveAndStart() {
         String value=token.getText().toString().trim();
         if(value.length()<32){status.setText("رمز الربط غير صحيح. افتح قضاء الديون وأنشئ رمزاً جديداً.");return;}
@@ -44,5 +159,10 @@ public class MainActivity extends Activity {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(SmsWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, work);
         status.setText("تم الربط. سيبحث الهاتف عن رسائل مستحقة كل 15 دقيقة. أبقِ الإنترنت متاحاً وتأكد من وجود رصيد SMS.");
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){super.onRequestPermissionsResult(requestCode,permissions,results);if(requestCode==SMS_PERMISSION&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)saveAndStart();else status.setText("يلزم السماح بصلاحية إرسال SMS حتى يعمل التطبيق.");}
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==SMS_PERMISSION&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED) saveAndStart();
+        else status.setText("يلزم السماح بصلاحية إرسال SMS حتى يعمل التطبيق.");
+    }
 }
