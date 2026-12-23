@@ -2,7 +2,7 @@
 // so the session cookie is first-party and survives closing the app on Android.
 const AUTH='/api/auth';
 const $=id=>document.getElementById(id);
-let token=null,debts=[],editing=null,paying=null,signup=false,tab='debts',requestId=null,smsDevice=null,reminders={};
+let token=null,debts=[],editing=null,paying=null,signup=false,tab='debts',requestId=null,smsDevice=null,reminders={},smsHistory={};
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('ar-YE',{maximumFractionDigits:2})+' ر.ي';
@@ -62,8 +62,10 @@ async function load(){
 
 async function loadSmsState(){
  try{
-  const data=await api('/api/sms?action=device');smsDevice=data.device||null;reminders={};
+  const data=await api('/api/sms?action=device');smsDevice=data.device||null;reminders={};smsHistory={};
   for(const r of data.reminders||[])reminders[r.debt_id]=r;
+  const history=await api('/api/sms?action=history');
+  for(const m of history.messages||[]){(smsHistory[m.debt_id]??=[]).push(m)}
   $('smsDeviceStatus').textContent=smsDevice?(smsDevice.enabled?'الهاتف مربوط: '+smsDevice.device_name+' · '+smsDevice.phone_number+(smsDevice.last_seen_at?' · آخر اتصال '+new Date(smsDevice.last_seen_at).toLocaleString('ar-YE'):' · بانتظار اتصال الهاتف'):'الإرسال متوقف حالياً'):'لم يتم ربط هاتف بعد.';
   $('smsDeviceName').value=smsDevice?.device_name||'هاتف المحل';$('smsPhoneNumber').value=smsDevice?.phone_number||'';
   $('pauseSmsBtn').disabled=!smsDevice||!smsDevice.enabled;
@@ -91,6 +93,15 @@ async function toggleReminder(debt,enabled,button){
   reminders[debt.id]=data.reminder;render();
  }catch(e){alert(e.message);button.disabled=false}
 }
+function smsStatusLabel(m){
+ const labels={pending:'بانتظار الإرسال',processing:'جارٍ الإرسال',sent:'أندرويد أكد الإرسال',failed:'فشل الإرسال',cancelled:'أُلغي'};
+ return labels[m.status]||m.status;
+}
+function smsHistoryHtml(d){
+ const items=(smsHistory[d.id]||[]).slice(0,3);
+ if(!items.length)return '';
+ return '<div class="sms-history"><b>حالة رسائل SMS</b>'+items.map(m=>'<div class="sms-result"><span class="pill '+(m.status==='sent'?'paid':m.status==='failed'?'sms-failed':'')+'">'+esc(smsStatusLabel(m))+'</span><small>'+esc(new Date(m.created_at).toLocaleString('ar-YE'))+'</small>'+(m.last_error?'<div class="msg error">'+esc(m.last_error)+'</div>':'')+'</div>').join('')+'</div>';
+}
 function reminderControls(d){
  const r=reminders[d.id]||{},interval=Number(r.interval_minutes||(r.cadence==='twice_weekly'?4320:10080));
  const choices=[[60,'كل ساعة'],[120,'كل ساعتين'],[1440,'كل يوم'],[2880,'كل يومين'],[4320,'كل 3 أيام'],[10080,'أسبوعياً']];
@@ -113,7 +124,7 @@ function render(){
  if(tab==='customers'){
   html=customers().filter(match).map(c=>'<article class="card"><div class="row"><div><div class="name">'+esc(c.customer)+'</div><div class="muted"><bdi>'+esc(c.phone||'بدون رقم')+'</bdi> · عدد الديون: '+c.count+'</div></div><div class="amount">'+money(c.left)+'</div></div><div class="actions"><button type="button" class="alt" data-action="show" data-name="'+esc(c.customer)+'">عرض ديونه</button>'+(c.phone?'<a class="btn alt" href="tel:'+esc(smsNumber(c.phone))+'">اتصال</a>':'')+'</div></article>').join('');
  }else{
-  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+(rest>0&&d.phone?reminderControls(d):'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
+  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+smsHistoryHtml(d)+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+(rest>0&&d.phone?reminderControls(d):'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
  }
  $('list').innerHTML=html||'<div class="empty">'+(q?'لا توجد نتائج.':'لا توجد ديون مسجلة بعد.')+'</div>';
 }
