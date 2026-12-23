@@ -95,7 +95,7 @@ export default async function handler(req,res){
   if(action==="reminder"&&req.method==="PATCH"){
    const b=req.body||{},debtId=String(b.debt_id||""),enabled=!!b.enabled;
    const interval=Number(b.interval_minutes),sendTime=String(b.send_time||"09:00"),weekday=Number(b.weekday);
-   if(![60,120,1440,2880,10080].includes(interval))return await rollbackSend(client,res,400,{error:"اختر فترة تذكير صحيحة"});
+   if(![60,120,1440,2880,4320,10080].includes(interval))return await rollbackSend(client,res,400,{error:"اختر فترة تذكير صحيحة"});
    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(sendTime))return await rollbackSend(client,res,400,{error:"وقت الإرسال غير صحيح"});
    if(!Number.isInteger(weekday)||weekday<0||weekday>6)return await rollbackSend(client,res,400,{error:"يوم الإرسال غير صحيح"});
    const debt=await client.query("select id,customer_phone from public.debts where id=$1 and owner_id=$2",[debtId,owner]);
