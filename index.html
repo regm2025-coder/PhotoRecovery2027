@@ -59,6 +59,19 @@ dialog::backdrop{background:#0b1f1999}
 <div class="card"><small>إجمالي الديون</small><strong id="totalDebt">0</strong></div>
 <div class="card"><small>المحصّل</small><strong id="totalPaid">0</strong></div>
 </div>
+<section class="card" id="smsDeviceCard">
+ <h2>رسائل التذكير من شريحتك</h2>
+ <div class="muted" id="smsDeviceStatus">اربط هاتف أندرويد الذي يحتوي على شريحة المحل.</div>
+ <label>اسم الهاتف<input id="smsDeviceName" maxlength="80" value="هاتف المحل"></label>
+ <label>رقم الشريحة<input id="smsPhoneNumber" type="tel" dir="ltr" placeholder="+9677xxxxxxxx"></label>
+ <div class="actions"><button type="button" id="registerSmsBtn">ربط الهاتف / إنشاء رمز</button><button type="button" class="alt" id="pauseSmsBtn">إيقاف الإرسال</button></div>
+ <div id="smsTokenArea" class="hidden">
+  <p class="muted">انسخ هذا الرمز واحتفظ به في هاتف المحل. لن يظهر مرة أخرى بعد إغلاق هذه الصفحة.</p>
+  <textarea id="smsDeviceToken" readonly dir="ltr"></textarea>
+  <button type="button" class="alt" id="copySmsTokenBtn">نسخ رمز الربط</button>
+ </div>
+ <div class="msg" id="smsDeviceMessage" aria-live="polite"></div>
+</section>
 <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="debts" aria-selected="true">الديون</button><button type="button" role="tab" data-tab="customers" aria-selected="false">العملاء</button></div>
 <input id="search" type="search" placeholder="ابحث بالاسم أو رقم الهاتف" aria-label="بحث">
 <div class="row" style="align-items:center"><div class="msg" id="syncStatus" aria-live="polite"></div><button class="link" id="refreshBtn" type="button">تحديث</button></div>
