@@ -1,7 +1,7 @@
 name: Build Android SMS companion APK
 on:
   push:
-    branches: [feature/native-android-sms-companion]
+    branches: [main, feature/native-android-sms-companion]
   pull_request:
     branches: [main]
 jobs:
