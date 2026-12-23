@@ -210,6 +210,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.datase
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('registerSmsBtn').onclick=registerSmsDevice;
 $('pauseSmsBtn').onclick=async()=>{if(!confirm('إيقاف إرسال الرسائل من هذا الهاتف؟'))return;try{await api('/api/sms?action=device',{method:'PATCH',body:JSON.stringify({enabled:false})});await loadSmsState();$('smsDeviceMessage').textContent='تم إيقاف الإرسال.'}catch(e){$('smsDeviceMessage').textContent=e.message}};
+$('openNativeSmsBtn').onclick=()=>{const value=$('smsDeviceToken').value.trim();if(!value){$('smsDeviceMessage').textContent='أنشئ رمز الربط أولاً.';return;}location.href='intent://pair?token='+encodeURIComponent(value)+'#Intent;scheme=qadaa;package=com.regm2025.qadaasms;end';setTimeout(()=>$('smsDeviceMessage').textContent='إذا لم يفتح التطبيق، ثبّت تطبيق مرسل الرسائل أولاً ثم أعد المحاولة.',1800)};
 $('copySmsTokenBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('smsDeviceToken').value);$('smsDeviceMessage').textContent='تم نسخ الرمز.'}catch{$('smsDeviceToken').select();$('smsDeviceMessage').textContent='حدد الرمز وانسخه يدوياً.'}};
 $('addBtn').onclick=()=>showForm();$('search').oninput=render;$('refreshBtn').onclick=load;
 
