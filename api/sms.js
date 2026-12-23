@@ -60,7 +60,7 @@ export default async function handler(req,res){
      select owner_id,id,$2,phone,
        'السلام عليكم '||customer_name||'، نذكّركم بأن المبلغ المتبقي عليكم '||to_char(principal-paid,'FM999,999,999,990.00')||' ريال. وشكراً لكم.',
        'pending',now(),'auto:'||id::text||':'||to_char(now() at time zone 'UTC','YYYY-MM-DD')
-     from due where principal>paid and phone ~ '^[+]?[0-9]{7,15}
+     from due where principal>paid and phone ~ '^[+]?[0-9]{7,15}$'
      on conflict(idempotency_key) do nothing returning debt_id,owner_id
    )
    update public.reminder_settings r set last_sent_at=now(),updated_at=now()
@@ -121,10 +121,6 @@ export default async function handler(req,res){
 }
 async function rollbackSend(client,res,status,body){await client.query("rollback");return send(res,status,body)}
 
-     on conflict(idempotency_key) do nothing returning debt_id,owner_id
-   )
-   update public.reminder_settings r set last_sent_at=now(),updated_at=now()
-   from inserted i where r.debt_id=i.debt_id and r.owner_id=i.owner_id`,[device.owner_id,device.id]);
    const q=await client.query(`with next as (
       select id from public.sms_outbox where device_id=$1 and owner_id=$2 and status='pending' and scheduled_at<=now()
       order by scheduled_at,created_at for update skip locked limit 1
