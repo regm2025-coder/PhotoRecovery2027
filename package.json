@@ -1,0 +1,13 @@
+{
+  "name": "qadaa-debt-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --check api/debts.js && node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "jose": "^6.1.0",
+    "pg": "^8.16.3"
+  }
+}

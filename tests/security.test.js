@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("API verifies Neon Auth JWT before accessing private records", async () => {
+ const api = await read("../api/debts.js");
+ assert.match(api, /jwtVerify\(/);
+ assert.match(api, /NEON_AUTH_JWKS_URL/);
+ assert.match(api, /set local role qadaa_api/);
+ assert.match(api, /set_config\('app\.user_id',\$1,true\)/);
+ assert.match(api, /owner_id=\$1/);
+ assert.doesNotMatch(api, /req\.body\.owner_id/);
+});
+
+test("database schema forces row-level ownership policies", async () => {
+ const sql = await read("../neon/migrations/20261222170000_qadaa_neon_schema.sql");
+ for (const table of ["debts","payments","reminder_settings","sms_outbox"]) {
+  assert.match(sql, new RegExp("alter table public\\."+table+" force row level security","i"));
+  assert.match(sql, new RegExp("create policy qadaa_.* on public\\."+table,"i"));
+ }
+});
+
+test("browser app uses account authentication and no local device storage for debts", async () => {
+ const html = await read("../index.html");
+ assert.match(html, /signUp\.email/);
+ assert.match(html, /signIn\.email/);
+ assert.match(html, /Authorization/);
+ assert.doesNotMatch(html, /localStorage/);
+});
+
+test("service worker never caches private API responses", async () => {
+ const sw = await read("../sw.js");
+ assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
+});
