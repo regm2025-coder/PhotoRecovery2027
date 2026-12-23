@@ -1,5 +1,5 @@
-const CACHE='qadaa-shell-v2';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const CACHE='qadaa-shell-v3';
+const FILES=['./','./index.html','./app.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
@@ -8,10 +8,10 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin)return;
  // Never cache API responses: they contain private, account-scoped financial records.
  if(url.pathname.startsWith('/api/'))return;
- const isShell=url.pathname==='/'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/manifest.webmanifest')||url.pathname.endsWith('/icon.svg');
+ const isShell=url.pathname==='/'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/app.js')||url.pathname.endsWith('/manifest.webmanifest')||url.pathname.endsWith('/icon.svg');
  if(!isShell)return;
  event.respondWith(fetch(event.request).then(response=>{
   if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
   return response;
- }).catch(()=>caches.match(event.request).then(cached=>cached||caches.match('./index.html'))));
+ }).catch(()=>caches.match(event.request).then(cached=>cached||(event.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));
 });

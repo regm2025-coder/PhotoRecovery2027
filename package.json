@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check api/debts.js && node --test tests/*.test.js"
+    "test": "node --check api/debts.js && node --check app.js && node --check api/auth.js && node --test tests/*.test.js"
   },
   "dependencies": {
     "jose": "^6.1.0",
