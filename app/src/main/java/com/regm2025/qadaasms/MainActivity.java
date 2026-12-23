@@ -32,14 +32,14 @@ public class MainActivity extends Activity {
         String incoming = getIntent().getData()==null ? null : getIntent().getData().getQueryParameter("token");
         if (incoming != null) token.setText(incoming);
         start.setOnClickListener(v -> saveAndStart());
-        stop.setOnClickListener(v -> { WorkManager.getInstance(this).cancelUniqueWork(SmsWorker.WORK_NAME); getSharedPreferences("qadaa",0).edit().remove("token").apply(); status.setText("تم إيقاف الإرسال على هذا الهاتف."); });
-        if (getSharedPreferences("qadaa",0).contains("token")) status.setText("هذا الهاتف مربوط بالفعل. اضغط تشغيل لتأكيد الصلاحية.");
+        stop.setOnClickListener(v -> { WorkManager.getInstance(this).cancelUniqueWork(SmsWorker.WORK_NAME); TokenVault.clear(this); status.setText("تم إيقاف الإرسال على هذا الهاتف."); });
+        try { if (TokenVault.get(this).length() > 32) status.setText("هذا الهاتف مربوط بالفعل. اضغط تشغيل لتأكيد الصلاحية."); } catch(Exception ignored) {}
     }
     private void saveAndStart() {
         String value=token.getText().toString().trim();
         if(value.length()<32){status.setText("رمز الربط غير صحيح. افتح قضاء الديون وأنشئ رمزاً جديداً.");return;}
         if(checkSelfPermission(Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.SEND_SMS},SMS_PERMISSION);return;}
-        getSharedPreferences("qadaa",0).edit().putString("token",value).apply();
+        try { TokenVault.save(this,value); } catch(Exception e) { status.setText("تعذر حفظ رمز الربط بشكل آمن."); return; }
         PeriodicWorkRequest work=new PeriodicWorkRequest.Builder(SmsWorker.class,15,TimeUnit.MINUTES).build();
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(SmsWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, work);
         status.setText("تم الربط. سيبحث الهاتف عن رسائل مستحقة كل 15 دقيقة. أبقِ الإنترنت متاحاً وتأكد من وجود رصيد SMS.");
