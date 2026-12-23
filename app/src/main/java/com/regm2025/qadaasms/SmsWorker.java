@@ -27,7 +27,7 @@ public class SmsWorker extends Worker {
         int code=c.getResponseCode(); c.disconnect(); if(code<200||code>=300)throw new Exception("API HTTP "+code); return new JSONObject(s.toString());
     }
     @NonNull @Override public Result doWork(){
-        String token=getApplicationContext().getSharedPreferences("qadaa",0).getString("token",""); if(token.length()<32)return Result.failure();
+        String token; try { token=TokenVault.get(getApplicationContext()); } catch(Exception e) { return Result.failure(); } if(token.length()<32)return Result.failure();
         if(getApplicationContext().checkSelfPermission(Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)return Result.retry();
         try{
             for(int i=0;i<10;i++){
