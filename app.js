@@ -2,7 +2,7 @@
 // so the session cookie is first-party and survives closing the app on Android.
 const AUTH='/api/auth';
 const $=id=>document.getElementById(id);
-let token=null,debts=[],editing=null,paying=null,signup=false,tab='debts',requestId=null;
+let token=null,debts=[],editing=null,paying=null,signup=false,tab='debts',requestId=null,smsDevice=null,reminders={};
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('ar-YE',{maximumFractionDigits:2})+' ر.ي';
@@ -56,8 +56,37 @@ async function load(){
  try{
   const data=await api('/api/debts');
   debts=(data.debts||[]).map(d=>({id:d.id,customer:d.customer_name,phone:d.customer_phone||'',amount:Number(d.principal),date:String(d.debt_date).slice(0,10),notes:d.notes||'',payments:(d.payments||[]).map(p=>({id:p.id,amount:Number(p.amount),date:String(p.paid_at).slice(0,10),note:p.note||''}))}));
-  render();status.textContent='';
+  render();await loadSmsState();status.textContent='';
  }catch(e){status.className='msg error';status.textContent=e.message}
+}
+
+async function loadSmsState(){
+ try{
+  const data=await api('/api/sms?action=device');smsDevice=data.device||null;reminders={};
+  for(const r of data.reminders||[])reminders[r.debt_id]=r;
+  $('smsDeviceStatus').textContent=smsDevice?(smsDevice.enabled?'الهاتف مربوط: '+smsDevice.device_name+' · '+smsDevice.phone_number+(smsDevice.last_seen_at?' · آخر اتصال '+new Date(smsDevice.last_seen_at).toLocaleString('ar-YE'):' · بانتظار اتصال الهاتف'):'الإرسال متوقف حالياً'):'لم يتم ربط هاتف بعد.';
+  $('smsDeviceName').value=smsDevice?.device_name||'هاتف المحل';$('smsPhoneNumber').value=smsDevice?.phone_number||'';
+  $('pauseSmsBtn').disabled=!smsDevice||!smsDevice.enabled;
+  render();
+ }catch(e){$('smsDeviceMessage').textContent=e.message}
+}
+async function registerSmsDevice(){
+ const button=$('registerSmsBtn');button.disabled=true;$('smsDeviceMessage').textContent='';
+ try{
+  const phone=smsNumber($('smsPhoneNumber').value.trim());
+  const data=await api('/api/sms?action=device',{method:'POST',body:JSON.stringify({phone_number:phone,device_name:$('smsDeviceName').value.trim()||'هاتف المحل'})});
+  smsDevice=data.device;$('smsDeviceToken').value=data.device_token;$('smsTokenArea').classList.remove('hidden');
+  $('smsDeviceStatus').textContent='تم إنشاء رمز الربط. انسخه إلى هاتف المحل لتشغيل عامل الإرسال.';
+  $('pauseSmsBtn').disabled=false;$('smsDeviceMessage').textContent='تم ربط رقم الشريحة. لم تُرسل أي رسالة حتى الآن.';
+ }catch(e){$('smsDeviceMessage').textContent=e.message}
+ finally{button.disabled=false}
+}
+async function toggleReminder(debt,enabled,button){
+ button.disabled=true;
+ try{
+  const data=await api('/api/sms?action=reminder',{method:'PATCH',body:JSON.stringify({debt_id:debt.id,enabled,cadence:'weekly'})});
+  reminders[debt.id]=data.reminder;render();
+ }catch(e){alert(e.message);button.disabled=false}
 }
 
 function customers(){
@@ -75,7 +104,7 @@ function render(){
  if(tab==='customers'){
   html=customers().filter(match).map(c=>'<article class="card"><div class="row"><div><div class="name">'+esc(c.customer)+'</div><div class="muted"><bdi>'+esc(c.phone||'بدون رقم')+'</bdi> · عدد الديون: '+c.count+'</div></div><div class="amount">'+money(c.left)+'</div></div><div class="actions"><button type="button" class="alt" data-action="show" data-name="'+esc(c.customer)+'">عرض ديونه</button>'+(c.phone?'<a class="btn alt" href="tel:'+esc(smsNumber(c.phone))+'">اتصال</a>':'')+'</div></article>').join('');
  }else{
-  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
+  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+(rest>0?'<button type="button" class="alt" data-action="reminder" data-enabled="'+(reminders[d.id]?.enabled?'true':'false')+'"'+id+'>'+(reminders[d.id]?.enabled?'إيقاف التذكير التلقائي':'تذكير تلقائي أسبوعي')+'</button>':'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
  }
  $('list').innerHTML=html||'<div class="empty">'+(q?'لا توجد نتائج.':'لا توجد ديون مسجلة بعد.')+'</div>';
 }
@@ -127,6 +156,7 @@ $('list').onclick=async e=>{
  if(b.dataset.action==='edit')showForm(d);
  if(b.dataset.action==='pay')showPay(d);
  if(b.dataset.action==='history')showHistory(d);
+ if(b.dataset.action==='reminder')await toggleReminder(d,b.dataset.enabled!=='true',b);
  if(b.dataset.action==='delete'&&confirm('حذف دين '+d.customer+' وجميع دفعاته نهائياً؟')){
   b.disabled=true;
   try{await api('/api/debts?id='+encodeURIComponent(d.id),{method:'DELETE'});await load()}catch(err){alert(err.message);b.disabled=false}
@@ -178,6 +208,9 @@ $('logoutBtn').onclick=async()=>{
 function setTab(name){tab=name;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('registerSmsBtn').onclick=registerSmsDevice;
+$('pauseSmsBtn').onclick=async()=>{if(!confirm('إيقاف إرسال الرسائل من هذا الهاتف؟'))return;try{await api('/api/sms?action=device',{method:'PATCH',body:JSON.stringify({enabled:false})});await loadSmsState();$('smsDeviceMessage').textContent='تم إيقاف الإرسال.'}catch(e){$('smsDeviceMessage').textContent=e.message}};
+$('copySmsTokenBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('smsDeviceToken').value);$('smsDeviceMessage').textContent='تم نسخ الرمز.'}catch{$('smsDeviceToken').select();$('smsDeviceMessage').textContent='حدد الرمز وانسخه يدوياً.'}};
 $('addBtn').onclick=()=>showForm();$('search').oninput=render;$('refreshBtn').onclick=load;
 
 async function start(){
