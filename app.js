@@ -93,7 +93,7 @@ async function toggleReminder(debt,enabled,button){
 }
 function reminderControls(d){
  const r=reminders[d.id]||{},interval=Number(r.interval_minutes||(r.cadence==='twice_weekly'?4320:10080));
- const choices=[[60,'كل ساعة'],[120,'كل ساعتين'],[1440,'كل يوم'],[2880,'كل يومين'],[10080,'أسبوعياً']];
+ const choices=[[60,'كل ساعة'],[120,'كل ساعتين'],[1440,'كل يوم'],[2880,'كل يومين'],[4320,'كل 3 أيام'],[10080,'أسبوعياً']];
  const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
  return '<div class="card" style="margin-top:10px;background:#f8faf8;padding:10px"><div class="muted">جدولة رسالة التذكير</div><label>التكرار<select id="reminderInterval-'+d.id+'">'+choices.map(([v,n])=>'<option value="'+v+'" '+(interval===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>وقت الإرسال<input id="reminderTime-'+d.id+'" type="time" value="'+esc(r.send_time||'09:00')+'"></label><label>يوم الإرسال الأسبوعي<select id="reminderDay-'+d.id+'">'+days.map((n,i)=>'<option value="'+i+'" '+(Number(r.weekday??1)===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="actions"><button type="button" data-action="reminder" data-enabled="'+(r.enabled?'true':'false')+'" data-id="'+d.id+'">'+(r.enabled?'حفظ إعدادات التذكير':'تشغيل التذكير')+'</button>'+(r.enabled?'<button type="button" class="alt" data-action="reminder-stop" data-id="'+d.id+'">إيقاف التذكير</button>':'')+'</div></div>';
 }
