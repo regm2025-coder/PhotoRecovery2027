@@ -56,7 +56,7 @@ export default async function handler(req,res){
    }
 
    await client.query("update public.sms_outbox set status=case when attempts>=3 then 'failed' else 'pending' end,processing_at=null,last_error='انقطع اتصال الهاتف أثناء الإرسال' where device_id=$1 and status='processing' and processing_at<now()-interval '5 minutes'",[device.id]);
-   const dueSql="with due as (select d.id,d.owner_id,d.customer_name,case when d.customer_phone ~ '^7[0-9]{8}$' then '+967'||d.customer_phone when d.customer_phone ~ '^967[0-9]{9}$' then '+'||d.customer_phone else d.customer_phone end as phone,d.principal,coalesce((select sum(p.amount) from public.payments p where p.debt_id=d.id and p.owner_id=d.owner_id),0) paid,r.cadence from public.debts d join public.reminder_settings r on r.debt_id=d.id and r.owner_id=d.owner_id where d.owner_id=$1 and r.enabled=true and d.customer_phone<>'' and (r.last_sent_at is null or now()-r.last_sent_at >= case r.cadence when 'twice_weekly' then interval '3 days' else interval '7 days' end)), inserted as (insert into public.sms_outbox(owner_id,debt_id,device_id,phone,message,status,scheduled_at,idempotency_key) select owner_id,id,$2,phone,'السلام عليكم '||customer_name||'، نذكّركم بأن المبلغ المتبقي عليكم '||to_char(principal-paid,'FM999,999,999,990.00')||' ريال. وشكراً لكم.','pending',now(),'auto:'||id::text||':'||to_char(now() at time zone 'UTC','YYYY-MM-DD') from due where principal>paid and phone ~ '^[+]?[0-9]{7,15}$' on conflict(idempotency_key) do nothing returning debt_id,owner_id) update public.reminder_settings r set last_sent_at=now(),updated_at=now() from inserted i where r.debt_id=i.debt_id and r.owner_id=i.owner_id";
+   const dueSql="with due as (select d.id,d.owner_id,d.customer_name,case when d.customer_phone ~ '^7[0-9]{8}$' then '+967'||d.customer_phone when d.customer_phone ~ '^967[0-9]{9}$' then '+'||d.customer_phone else d.customer_phone end as phone,d.principal,coalesce((select sum(p.amount) from public.payments p where p.debt_id=d.id and p.owner_id=d.owner_id),0) paid,r.next_send_at,r.interval_minutes from public.debts d join public.reminder_settings r on r.debt_id=d.id and r.owner_id=d.owner_id where d.owner_id=$1 and r.enabled=true and r.next_send_at<=now() and d.customer_phone<>''), inserted as (insert into public.sms_outbox(owner_id,debt_id,device_id,phone,message,status,scheduled_at,idempotency_key) select owner_id,id,$2,phone,'السلام عليكم '||customer_name||'، نذكّركم بأن المبلغ المتبقي عليكم '||to_char(principal-paid,'FM999,999,999,990.00')||' ريال. وشكراً لكم.','pending',now(),'auto:'||id::text||':'||to_char(next_send_at at time zone 'UTC','YYYYMMDDHH24MI') from due where principal>paid and phone ~ '^[+]?[0-9]{7,15}$' on conflict(idempotency_key) do nothing returning debt_id,owner_id) update public.reminder_settings r set last_sent_at=now(),next_send_at=now()+make_interval(mins=>r.interval_minutes),updated_at=now() from inserted i where r.debt_id=i.debt_id and r.owner_id=i.owner_id";
    await client.query(dueSql,[device.owner_id,device.id]);
    const nextSql="with next as (select id from public.sms_outbox where device_id=$1 and owner_id=$2 and status='pending' and scheduled_at<=now() order by scheduled_at,created_at for update skip locked limit 1) update public.sms_outbox o set status='processing',attempts=attempts+1,processing_at=now() from next where o.id=next.id returning o.id,o.phone,o.message,o.attempts";
    const q=await client.query(nextSql,[device.id,device.owner_id]);
@@ -72,7 +72,7 @@ export default async function handler(req,res){
 
   if(action==="device"&&req.method==="GET"){
    const q=await client.query("select id,device_name,phone_number,enabled,last_seen_at from public.sms_devices where owner_id=$1",[owner]);
-   const rr=await client.query("select debt_id,enabled,cadence from public.reminder_settings where owner_id=$1",[owner]);
+   const rr=await client.query("select debt_id,enabled,cadence,interval_minutes,to_char(send_time,'HH24:MI') as send_time,weekday,next_send_at from public.reminder_settings where owner_id=$1",[owner]);
    await client.query("commit");
    return send(res,200,{device:q.rows[0]||null,reminders:rr.rows});
   }
@@ -93,7 +93,11 @@ export default async function handler(req,res){
    return send(res,200,{device:q.rows[0]});
   }
   if(action==="reminder"&&req.method==="PATCH"){
-   const b=req.body||{},debtId=String(b.debt_id||""),enabled=!!b.enabled,cadence=b.cadence==="twice_weekly"?"twice_weekly":"weekly";
+   const b=req.body||{},debtId=String(b.debt_id||""),enabled=!!b.enabled;
+   const interval=Number(b.interval_minutes),sendTime=String(b.send_time||"09:00"),weekday=Number(b.weekday);
+   if(![60,120,1440,2880,4320,10080].includes(interval))return await rollbackSend(client,res,400,{error:"اختر فترة تذكير صحيحة"});
+   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(sendTime))return await rollbackSend(client,res,400,{error:"وقت الإرسال غير صحيح"});
+   if(!Number.isInteger(weekday)||weekday<0||weekday>6)return await rollbackSend(client,res,400,{error:"يوم الإرسال غير صحيح"});
    const debt=await client.query("select id,customer_phone from public.debts where id=$1 and owner_id=$2",[debtId,owner]);
    if(!debt.rowCount)return await rollbackSend(client,res,404,{error:"الدين غير موجود"});
    const customerPhone=String(debt.rows[0].customer_phone||"").replace(/[^0-9]/g,"");
@@ -101,7 +105,8 @@ export default async function handler(req,res){
    if(enabled&&!phoneOk(normalizedPhone))return await rollbackSend(client,res,400,{error:"أضف رقم هاتف العميل الصحيح أولاً"});
    const device=await client.query("select id from public.sms_devices where owner_id=$1 and enabled=true",[owner]);
    if(enabled&&!device.rowCount)return await rollbackSend(client,res,400,{error:"اربط هاتف المحل أولاً"});
-   const q=await client.query("insert into public.reminder_settings(debt_id,owner_id,enabled,cadence) values($1,$2,$3,$4) on conflict(debt_id) do update set enabled=excluded.enabled,cadence=excluded.cadence,updated_at=now() returning debt_id,enabled,cadence",[debtId,owner,enabled,cadence]);
+   const q=await client.query("insert into public.reminder_settings(debt_id,owner_id,enabled,cadence,interval_minutes,send_time,weekday,next_send_at) values($1,$2,$3,$4,$5,$6::time,$7,case when not $3 then null when $5<1440 then now()+make_interval(mins=>$5) else (date_trunc('day',timezone('Asia/Aden',now()))+$6::time+make_interval(days=>case when $5=10080 then (($7-extract(dow from timezone('Asia/Aden',now()))::int+7)%7)+case when (($7-extract(dow from timezone('Asia/Aden',now()))::int+7)%7=0 and date_trunc('day',timezone('Asia/Aden',now()))+$6::time<=timezone('Asia/Aden',now())) then 7 else 0 end when date_trunc('day',timezone('Asia/Aden',now()))+$6::time<=timezone('Asia/Aden',now()) then 1 else 0 end)) at time zone 'Asia/Aden' end) on conflict(debt_id) do update set enabled=excluded.enabled,cadence=excluded.cadence,interval_minutes=excluded.interval_minutes,send_time=excluded.send_time,weekday=excluded.weekday,next_send_at=excluded.next_send_at,updated_at=now() returning debt_id,enabled,cadence,interval_minutes,to_char(send_time,'HH24:MI') as send_time,weekday,next_send_at",[debtId,owner,enabled,interval===10080?"weekly":"twice_weekly",interval,sendTime,weekday]);
+   if(!enabled)await client.query("update public.sms_outbox set status='cancelled',processing_at=null where debt_id=$1 and owner_id=$2 and status='pending' and idempotency_key like 'auto:%'",[debtId,owner]);
    await client.query("commit");
    return send(res,200,{reminder:q.rows[0]});
   }

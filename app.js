@@ -84,9 +84,18 @@ async function registerSmsDevice(){
 async function toggleReminder(debt,enabled,button){
  button.disabled=true;
  try{
-  const data=await api('/api/sms?action=reminder',{method:'PATCH',body:JSON.stringify({debt_id:debt.id,enabled,cadence:'weekly'})});
+  const interval=Number(document.getElementById('reminderInterval-'+debt.id)?.value||10080);
+  const sendTime=document.getElementById('reminderTime-'+debt.id)?.value||'09:00';
+  const weekday=Number(document.getElementById('reminderDay-'+debt.id)?.value||1);
+  const data=await api('/api/sms?action=reminder',{method:'PATCH',body:JSON.stringify({debt_id:debt.id,enabled,interval_minutes:interval,send_time:sendTime,weekday})});
   reminders[debt.id]=data.reminder;render();
  }catch(e){alert(e.message);button.disabled=false}
+}
+function reminderControls(d){
+ const r=reminders[d.id]||{},interval=Number(r.interval_minutes||(r.cadence==='twice_weekly'?4320:10080));
+ const choices=[[60,'كل ساعة'],[120,'كل ساعتين'],[1440,'كل يوم'],[2880,'كل يومين'],[4320,'كل 3 أيام'],[10080,'أسبوعياً']];
+ const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+ return '<div class="card" style="margin-top:10px;background:#f8faf8;padding:10px"><div class="muted">جدولة رسالة التذكير</div><label>التكرار<select id="reminderInterval-'+d.id+'">'+choices.map(([v,n])=>'<option value="'+v+'" '+(interval===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>وقت الإرسال<input id="reminderTime-'+d.id+'" type="time" value="'+esc(r.send_time||'09:00')+'"></label><label>يوم الإرسال الأسبوعي<select id="reminderDay-'+d.id+'">'+days.map((n,i)=>'<option value="'+i+'" '+(Number(r.weekday??1)===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="actions"><button type="button" data-action="reminder" data-enabled="'+(r.enabled?'true':'false')+'" data-id="'+d.id+'">'+(r.enabled?'حفظ إعدادات التذكير':'تشغيل التذكير')+'</button>'+(r.enabled?'<button type="button" class="alt" data-action="reminder-stop" data-id="'+d.id+'">إيقاف التذكير</button>':'')+'</div></div>';
 }
 
 function customers(){
@@ -104,7 +113,7 @@ function render(){
  if(tab==='customers'){
   html=customers().filter(match).map(c=>'<article class="card"><div class="row"><div><div class="name">'+esc(c.customer)+'</div><div class="muted"><bdi>'+esc(c.phone||'بدون رقم')+'</bdi> · عدد الديون: '+c.count+'</div></div><div class="amount">'+money(c.left)+'</div></div><div class="actions"><button type="button" class="alt" data-action="show" data-name="'+esc(c.customer)+'">عرض ديونه</button>'+(c.phone?'<a class="btn alt" href="tel:'+esc(smsNumber(c.phone))+'">اتصال</a>':'')+'</div></article>').join('');
  }else{
-  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+(rest>0?'<button type="button" class="alt" data-action="reminder" data-enabled="'+(reminders[d.id]?.enabled?'true':'false')+'"'+id+'>'+(reminders[d.id]?.enabled?'إيقاف التذكير التلقائي':'تذكير تلقائي أسبوعي')+'</button>':'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
+  html=debts.filter(match).map(d=>{const rest=left(d),id=' data-id="'+d.id+'"';return '<article class="card"><div class="row"><div><div class="name">'+esc(d.customer)+'</div><div class="muted"><bdi>'+esc(d.phone||'بدون رقم')+'</bdi> · <bdi>'+esc(d.date)+'</bdi></div></div><div style="text-align:left"><div class="amount">'+money(rest)+'</div><span class="pill '+(rest<=0?'paid':'')+'">'+(rest<=0?'مسدّد':'متبقٍ')+'</span></div></div><div class="muted">أصل الدين '+money(d.amount)+' · المسدّد '+money(paid(d))+'</div>'+(d.notes?'<div class="muted">'+esc(d.notes)+'</div>':'')+'<div class="actions">'+(rest>0?'<button type="button" data-action="pay"'+id+'>سداد</button>':'')+(rest>0&&d.phone?'<a class="btn alt" href="'+esc(smsLink(d))+'">تذكير SMS</a>':'')+(rest>0&&d.phone?reminderControls(d):'')+'<button type="button" class="alt" data-action="history"'+id+'>الدفعات</button><button type="button" class="alt" data-action="edit"'+id+'>تعديل</button><button type="button" class="danger" data-action="delete"'+id+'>حذف</button></div></article>'}).join('');
  }
  $('list').innerHTML=html||'<div class="empty">'+(q?'لا توجد نتائج.':'لا توجد ديون مسجلة بعد.')+'</div>';
 }
@@ -156,7 +165,8 @@ $('list').onclick=async e=>{
  if(b.dataset.action==='edit')showForm(d);
  if(b.dataset.action==='pay')showPay(d);
  if(b.dataset.action==='history')showHistory(d);
- if(b.dataset.action==='reminder')await toggleReminder(d,b.dataset.enabled!=='true',b);
+ if(b.dataset.action==='reminder')await toggleReminder(d,true,b);
+ if(b.dataset.action==='reminder-stop')await toggleReminder(d,false,b);
  if(b.dataset.action==='delete'&&confirm('حذف دين '+d.customer+' وجميع دفعاته نهائياً؟')){
   b.disabled=true;
   try{await api('/api/debts?id='+encodeURIComponent(d.id),{method:'DELETE'});await load()}catch(err){alert(err.message);b.disabled=false}
