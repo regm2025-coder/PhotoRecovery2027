@@ -70,6 +70,16 @@ export default async function handler(req,res){
   await client.query("set local role qadaa_api");
   await client.query("select set_config('app.user_id',$1,true)",[owner]);
 
+  if(action==="history"&&req.method==="GET"){
+   const debtId=String(req.query?.debt_id||"");
+   if(debtId){
+    const owns=await client.query("select id from public.debts where id=$1 and owner_id=$2",[debtId,owner]);
+    if(!owns.rowCount)return await rollbackSend(client,res,404,{error:"الدين غير موجود"});
+   }
+   const q=await client.query("select id,debt_id,phone,status,attempts,scheduled_at,sent_at,last_error,created_at from public.sms_outbox where owner_id=$1 and ($2='' or debt_id=$2::uuid) order by created_at desc limit 100",[owner,debtId]);
+   await client.query("commit");
+   return send(res,200,{messages:q.rows});
+  }
   if(action==="device"&&req.method==="GET"){
    const q=await client.query("select id,device_name,phone_number,enabled,last_seen_at from public.sms_devices where owner_id=$1",[owner]);
    const rr=await client.query("select debt_id,enabled,cadence,interval_minutes,to_char(send_time,'HH24:MI') as send_time,weekday,next_send_at from public.reminder_settings where owner_id=$1",[owner]);
