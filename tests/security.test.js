@@ -22,12 +22,14 @@ test("database schema forces row-level ownership policies", async () => {
  }
 });
 
-test("browser app uses account authentication and no local device storage for debts", async () => {
- const html = await read("../index.html");
- assert.match(html, /signUp\.email/);
- assert.match(html, /signIn\.email/);
- assert.match(html, /Authorization/);
- assert.doesNotMatch(html, /localStorage/);
+test("browser app keeps the session first-party and stores no debts on the device", async () => {
+ const app = await read("../app.js");
+ const vercel = JSON.parse(await read("../vercel.json"));
+ assert.match(app, /sign-up\/email/);
+ assert.match(app, /sign-in\/email/);
+ assert.match(app, /Authorization/);
+ assert.doesNotMatch(app, /localStorage|indexedDB|https:\/\/esm\.sh/);
+ assert.ok(vercel.rewrites.some(r => r.source === "/api/auth/:path*"));
 });
 
 test("service worker never caches private API responses", async () => {

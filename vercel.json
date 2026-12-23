@@ -1,3 +1,13 @@
 {
-  "version": 2
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "https://ep-silent-morning-bg23apqf.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth/:path*"
+    }
+  ],
+  "headers": [
+    { "source": "/api/auth/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
 }
