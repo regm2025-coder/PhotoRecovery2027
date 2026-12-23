@@ -11,6 +11,7 @@ create table if not exists public.sms_devices (
   updated_at timestamptz not null default now()
 );
 alter table public.sms_outbox add column if not exists device_id uuid references public.sms_devices(id) on delete set null;
+alter table public.sms_outbox add column if not exists processing_at timestamptz;
 create index if not exists sms_outbox_device_due_idx on public.sms_outbox(device_id,scheduled_at) where status='pending';
 alter table public.sms_devices enable row level security;
 alter table public.sms_devices force row level security;
