@@ -63,6 +63,8 @@ dialog::backdrop{background:#0b1f1999}
 <section class="card" id="smsDeviceCard">
  <h2>رسائل التذكير من شريحتك</h2>
  <div class="muted" id="smsDeviceStatus">اربط هاتف أندرويد الذي يحتوي على شريحة المحل.</div>
+ <div class="msg error" id="smsWarning" aria-live="polite"></div>
+ <p class="muted"><a href="https://github.com/regm2025-coder/PhotoRecovery2027/releases">تنزيل تطبيق مرسل الرسائل (APK)</a></p>
  <label>اسم الهاتف<input id="smsDeviceName" maxlength="80" value="هاتف المحل"></label>
  <label>رقم الشريحة<input id="smsPhoneNumber" type="tel" dir="ltr" placeholder="+9677xxxxxxxx"></label>
  <div class="actions"><button type="button" id="registerSmsBtn">ربط الهاتف / إنشاء رمز</button><button type="button" class="alt" id="pauseSmsBtn">إيقاف الإرسال</button></div>

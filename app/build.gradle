@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+// The emulator test points the app at a local mock server; release builds always use production over HTTPS.
+def baseUrl = project.findProperty('qadaaBaseUrl') ?: 'https://qadaa-debt-app.vercel.app'
+
 android {
     namespace 'com.regm2025.qadaasms'
     compileSdk 35
@@ -7,9 +10,12 @@ android {
         applicationId 'com.regm2025.qadaasms'
         minSdk 26
         targetSdk 28
-        versionCode 4
-        versionName '1.0.3'
+        versionCode 5
+        versionName '1.1.0'
+        buildConfigField 'String', 'BASE_URL', "\"${baseUrl}\""
+        manifestPlaceholders = [cleartext: baseUrl.startsWith('http://') ? 'true' : 'false']
     }
+    buildFeatures { buildConfig true }
 }
 
 dependencies {

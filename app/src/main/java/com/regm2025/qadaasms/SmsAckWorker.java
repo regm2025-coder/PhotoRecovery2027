@@ -1,6 +1,25 @@
 package com.regm2025.qadaasms;
-import androidx.annotation.NonNull;import androidx.work.Worker;import androidx.work.WorkerParameters;import org.json.JSONObject;import java.io.OutputStream;import java.net.HttpURLConnection;import java.net.URL;import java.nio.charset.StandardCharsets;
-public class SmsAckWorker extends Worker{
- public SmsAckWorker(@NonNull android.content.Context c,@NonNull WorkerParameters p){super(c,p);}
- @NonNull @Override public Result doWork(){try{JSONObject b=new JSONObject();b.put("id",getInputData().getString("id"));b.put("status",getInputData().getString("status"));b.put("error",getInputData().getString("error"));HttpURLConnection c=(HttpURLConnection)new URL("https://qadaa-debt-app.vercel.app/api/sms?action=ack").openConnection();c.setRequestMethod("POST");c.setConnectTimeout(20000);c.setReadTimeout(25000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("X-Qadaa-Device",getInputData().getString("token"));try(OutputStream o=c.getOutputStream()){o.write(b.toString().getBytes(StandardCharsets.UTF_8));}int code=c.getResponseCode();c.disconnect();return code>=200&&code<300?Result.success():Result.retry();}catch(Exception e){return Result.retry();}}
+import androidx.annotation.NonNull;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
+import org.json.JSONObject;
+
+public class SmsAckWorker extends Worker {
+    public SmsAckWorker(@NonNull android.content.Context c, @NonNull WorkerParameters p) { super(c, p); }
+    @NonNull @Override public Result doWork() {
+        try {
+            String token = TokenVault.get(getApplicationContext());
+            if (token.isEmpty()) return Result.failure();
+            JSONObject b = new JSONObject();
+            b.put("id", getInputData().getString("id"));
+            b.put("status", getInputData().getString("status"));
+            b.put("error", getInputData().getString("error"));
+            Api.post(getApplicationContext(), "ack", token, b);
+            return Result.success();
+        } catch (Api.HttpError e) {
+            return e.code >= 500 ? Result.retry() : Result.failure();
+        } catch (Exception e) {
+            return Result.retry();
+        }
+    }
 }
