@@ -50,13 +50,14 @@ queue m3 "after reboot"
 wait_ack m3 sent 150
 echo "PASS: sent after a reboot without opening the app"
 
-# With the radio off Android must report failure, not success.
-adb shell cmd connectivity airplane-mode enable
-sleep 5
-queue m4 "no radio"
-sleep 90
-adb shell cmd connectivity airplane-mode disable
-sleep 30
+# With the mobile network gone (data link to the server still up) Android must report failure, not success.
+adb emu gsm voice unregistered
+sleep 15
+queue m4 "no mobile network"
+wait_ack m4 failed 120
+echo "PASS: Android reported failure when there was no mobile network"
+adb emu gsm voice home
+
 echo "--- what Android reported"; curl -s localhost:8080/state; echo
 echo "--- SMS received by the emulator (sent to its own number)"
 adb root >/dev/null && sleep 3

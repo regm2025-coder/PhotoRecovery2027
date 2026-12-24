@@ -33,8 +33,6 @@ jobs:
           $P -U neondb_owner -d neondb -f neon/migrations/20261223143000_qadaa_sms_devices.sql
           $P -U neondb_owner -d neondb -f migrations/20261223_flexible_sms_reminders.sql
           $P -U neondb_owner -d neondb -f neon/migrations/20261223200000_qadaa_sms_delivery.sql
-          $P -U neondb_owner -d neondb -f neon/migrations/20261223143000_qadaa_sms_devices.sql
-          $P -U neondb_owner -d neondb -f migrations/20261223_flexible_sms_reminders.sql
       - run: npm install
       - run: npm test
         env:
