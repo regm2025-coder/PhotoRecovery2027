@@ -7,12 +7,14 @@ import { generateKeyPair, exportJWK, SignJWT } from "jose";
 
 const url = process.env.TEST_DATABASE_URL;
 
-test("SMS: hourly reminder is queued at once, tracked to delivery, never silently lost", { skip: !url && "TEST_DATABASE_URL not set" }, async () => {
+test("SMS: hourly reminder is queued at once, tracked to delivery, never silently lost", { skip: !url && "TEST_DATABASE_URL not set", timeout: 60000 }, async t => {
  const owners = (process.env.TEST_USER_IDS || "").split(",");
  const { publicKey, privateKey } = await generateKeyPair("EdDSA");
  const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "EdDSA" };
  const server = http.createServer((req, res) => res.end(JSON.stringify({ keys: [jwk] })));
  await new Promise(done => server.listen(0, done));
+ // The API keeps its pool open for reuse. Always end the process, also after a failed assertion.
+ t.after(() => { server.close(); setTimeout(() => process.exit(), 200); });
  const origin = `http://localhost:${server.address().port}`;
  Object.assign(process.env, { NEON_DATABASE_URL: url, NEON_AUTH_BASE_URL: origin + "/neondb/auth", NEON_AUTH_JWKS_URL: origin + "/jwks" });
  const { default: sms } = await import("../api/sms.js");
@@ -70,6 +72,4 @@ test("SMS: hourly reminder is queued at once, tracked to delivery, never silentl
  await user(a, "GET", "device");
  assert.equal((await history())[0].status, "cancelled");
  assert.equal((await call(debts, "DELETE", "", undefined, { authorization: "Bearer " + a }, { id: debtId })).code, 200);
- server.close();
- setTimeout(() => process.exit(0), 100).unref?.();
 });

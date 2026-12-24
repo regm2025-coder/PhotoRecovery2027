@@ -8,13 +8,15 @@ import { generateKeyPair, exportJWK, SignJWT } from "jose";
 
 const url = process.env.TEST_DATABASE_URL;
 
-test("API: save, edit, pay, delete and isolate accounts", { skip: !url && "TEST_DATABASE_URL not set" }, async () => {
+test("API: save, edit, pay, delete and isolate accounts", { skip: !url && "TEST_DATABASE_URL not set", timeout: 60000 }, async t => {
  const users = (process.env.TEST_USER_IDS || "").split(",");
  assert.equal(users.length, 2);
  const { publicKey, privateKey } = await generateKeyPair("EdDSA");
  const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "EdDSA" };
  const server = http.createServer((req, res) => res.end(JSON.stringify({ keys: [jwk] })));
  await new Promise(done => server.listen(0, done));
+ // The API keeps its pool open for reuse. Always end the process, also after a failed assertion.
+ t.after(() => { server.close(); setTimeout(() => process.exit(), 200); });
  const origin = `http://localhost:${server.address().port}`;
  Object.assign(process.env, { NEON_DATABASE_URL: url, NEON_AUTH_BASE_URL: origin + "/neondb/auth", NEON_AUTH_JWKS_URL: origin + "/jwks" });
  const { default: handler } = await import("../api/debts.js");
@@ -48,7 +50,4 @@ test("API: save, edit, pay, delete and isolate accounts", { skip: !url && "TEST_
  assert.equal(mine.debt_date, "2026-01-05");
  assert.equal(mine.payments.length, 1);
  assert.equal((await call(a, "DELETE", undefined, { id })).code, 200);
- server.close();
- // The API keeps its pool open for reuse, so end the test process explicitly.
- setTimeout(() => process.exit(0), 100).unref?.();
 });

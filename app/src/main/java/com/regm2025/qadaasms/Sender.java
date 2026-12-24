@@ -46,6 +46,8 @@ final class Sender {
                 delivered.add(result(c, SmsResultReceiver.DELIVERED, id, key, part, parts.size(), 0));
             }
             manager.sendMultipartTextMessage(phone, null, parts, sent, delivered);
+        } catch (SecurityException e) {
+            SmsResultReceiver.report(c, id, "failed", "رفض أندرويد الإرسال؛ تحقق من تغطية الشبكة والشريحة وصلاحية SMS");
         } catch (Exception e) {
             SmsResultReceiver.report(c, id, "failed", e.getMessage() == null ? "تعذر بدء إرسال الرسالة" : e.getMessage());
         }
