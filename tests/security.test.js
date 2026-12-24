@@ -30,7 +30,7 @@ test("SMS devices are private to each account and device tokens are hashed", asy
  assert.match(api, /createHash\("sha256"\)/);
  assert.match(api, /token_hash/);
  assert.match(api, /set_config\('app\.user_id',\$1,true\)/);
- assert.match(api, /where id=\$1 and device_id=\$2 and status='processing'/);
+ assert.match(api, /const where="id=\$1 and device_id=\$2"/);
 });
 
 test("browser app includes device setup and per-debt reminder controls", async () => {

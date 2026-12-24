@@ -3,6 +3,16 @@ package com.regm2025.qadaasms;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.telephony.SubscriptionInfo;
+import android.widget.ScrollView;
+import java.util.List;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -23,7 +33,13 @@ import java.util.concurrent.TimeUnit;
 public class MainActivity extends Activity {
     private EditText token;
     private TextView status;
+    private TextView diagnostics;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() { showDiagnostics(); ui.postDelayed(this, 3000); }
+    };
     private static final int SMS_PERMISSION = 41;
+    private static final int SIM_PERMISSION = 42;
     private final int ink = Color.rgb(31, 41, 55);
     private final int blue = Color.rgb(37, 99, 235);
 
@@ -118,6 +134,25 @@ public class MainActivity extends Activity {
         stopParams.topMargin = dp(10);
         card.addView(stop, stopParams);
 
+        diagnostics = text("", 14, false);
+        LinearLayout.LayoutParams diagnosticsParams = new LinearLayout.LayoutParams(-1, -2);
+        diagnosticsParams.topMargin = dp(14);
+        card.addView(diagnostics, diagnosticsParams);
+
+        Button sim = new Button(this);
+        sim.setText("اختيار شريحة الإرسال");
+        styleButton(sim, Color.rgb(239, 242, 247), ink);
+        card.addView(sim, new LinearLayout.LayoutParams(-1, dp(54)));
+        sim.setOnClickListener(v -> chooseSim());
+
+        Button battery = new Button(this);
+        battery.setText("السماح بالعمل في الخلفية دائماً");
+        styleButton(battery, Color.rgb(239, 242, 247), ink);
+        LinearLayout.LayoutParams batteryParams = new LinearLayout.LayoutParams(-1, dp(54));
+        batteryParams.topMargin = dp(10);
+        card.addView(battery, batteryParams);
+        battery.setOnClickListener(v -> askBattery());
+
         TextView note = text("ملاحظة: يحتاج الإرسال إلى اتصال بالإنترنت ورصيد رسائل SMS.", 14, false);
         note.setTextColor(Color.rgb(100, 116, 139));
         note.setGravity(Gravity.CENTER);
@@ -125,7 +160,10 @@ public class MainActivity extends Activity {
         noteParams.topMargin = dp(18);
         root.addView(note, noteParams);
 
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.rgb(246, 248, 252));
+        scroll.addView(root);
+        setContentView(scroll);
 
         String incoming = getIntent().getData()==null ? null : getIntent().getData().getQueryParameter("token");
         if (incoming != null) token.setText(incoming);
@@ -133,12 +171,54 @@ public class MainActivity extends Activity {
         stop.setOnClickListener(v -> {
             WorkManager.getInstance(this).cancelUniqueWork(SmsWorker.WORK_NAME);
             TokenVault.clear(this);
+            SmsService.stop(this);
             status.setText("تم إيقاف الإرسال على هذا الهاتف.");
         });
+        if (incoming == null && State.paired(this)) {
+            status.setText("هذا الهاتف مربوط ويعمل في الخلفية.");
+            startSending();
+        }
+    }
+
+    @Override protected void onResume() { super.onResume(); ui.post(refresh); }
+    @Override protected void onPause() { super.onPause(); ui.removeCallbacks(refresh); }
+
+    private void startSending() {
+        PeriodicWorkRequest work = new PeriodicWorkRequest.Builder(SmsWorker.class, 15, TimeUnit.MINUTES).build();
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(SmsWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, work);
+        startForegroundService(new Intent(this, SmsService.class).putExtra("now", true));
+    }
+
+    private void showDiagnostics() {
+        boolean sms = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean battery = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        diagnostics.setText("آخر نشاط: " + State.last(this)
+            + "\nصلاحية SMS: " + (sms ? "ممنوحة" : "غير ممنوحة")
+            + "\nالعمل في الخلفية: " + (battery ? "مسموح" : "قد يوقفه توفير البطارية")
+            + "\nالإصدار: " + BuildConfig.VERSION_NAME);
+    }
+
+    private void askBattery() {
         try {
-            if (TokenVault.get(this).length() > 32)
-                status.setText("هذا الهاتف مربوط بالفعل. اضغط تشغيل لتأكيد الصلاحية.");
-        } catch(Exception ignored) {}
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+    }
+
+    private void chooseSim() {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, SIM_PERMISSION);
+            return;
+        }
+        List<SubscriptionInfo> sims = Sims.active(this);
+        if (sims.isEmpty()) { status.setText("لم يُعثر على شريحة."); return; }
+        CharSequence[] names = new CharSequence[sims.size()];
+        for (int i = 0; i < sims.size(); i++) names[i] = "الشريحة " + (sims.get(i).getSimSlotIndex() + 1) + " — " + sims.get(i).getCarrierName();
+        new AlertDialog.Builder(this).setTitle("أرسل الرسائل من").setItems(names, (d, i) -> {
+            State.prefs(this).edit().putInt("sim", sims.get(i).getSubscriptionId()).apply();
+            status.setText("سترسل الرسائل من " + names[i]);
+        }).show();
     }
 
     private void styleButton(Button button, int background, int foreground) {
@@ -155,13 +235,14 @@ public class MainActivity extends Activity {
         if(value.length()<32){status.setText("رمز الربط غير صحيح. افتح قضاء الديون وأنشئ رمزاً جديداً.");return;}
         if(checkSelfPermission(Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.SEND_SMS},SMS_PERMISSION);return;}
         try { TokenVault.save(this,value); } catch(Exception e) { status.setText("تعذر حفظ رمز الربط بشكل آمن."); return; }
-        PeriodicWorkRequest work=new PeriodicWorkRequest.Builder(SmsWorker.class,15,TimeUnit.MINUTES).build();
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(SmsWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, work);
-        status.setText("تم الربط. سيبحث الهاتف عن رسائل مستحقة كل 15 دقيقة. أبقِ الإنترنت متاحاً وتأكد من وجود رصيد SMS.");
+        startSending();
+        status.setText("تم الربط. يفحص الهاتف الرسائل المستحقة كل دقيقة حتى والتطبيق مغلق.");
+        if(!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) askBattery();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==SIM_PERMISSION){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)chooseSim();return;}
         if(requestCode==SMS_PERMISSION&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED) saveAndStart();
         else status.setText("يلزم السماح بصلاحية إرسال SMS حتى يعمل التطبيق.");
     }
