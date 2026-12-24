@@ -26,7 +26,7 @@ jobs:
       - name: Prepare a throwaway database from the real schema
         run: |
           P="psql -h localhost -v ON_ERROR_STOP=1"
-          $P -U postgres -c "create role neondb_owner login createrole password 'ci-only'" -c "create database neondb owner neondb_owner"
+          $P -U postgres -c "create role neondb_owner login createrole bypassrls password 'ci-only'" -c "create database neondb owner neondb_owner"
           $P -U postgres -d neondb -c "create extension pgcrypto" -c "create schema neon_auth" -c 'create table neon_auth."user"(id uuid primary key)' -c "grant usage on schema neon_auth to neondb_owner" -c 'grant select,references on neon_auth."user" to neondb_owner' -c "grant create,usage on schema public to neondb_owner"
           $P -U postgres -d neondb -c "insert into neon_auth.\"user\" values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222')"
           $P -U neondb_owner -d neondb -f neon/migrations/20261222170000_qadaa_neon_schema.sql
