@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the real APK on an emulator and checks what Android itself reports.
 set -euo pipefail
-PKG=com.regm2025.qadaasms
+PKG=com.regm2025.qadaa.sender
 node android-e2e/mock-server.mjs & SERVER=$!
 trap 'kill $SERVER' EXIT
 sleep 1

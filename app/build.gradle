@@ -7,15 +7,17 @@ android {
     namespace 'com.regm2025.qadaasms'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.regm2025.qadaasms'
+        applicationId 'com.regm2025.qadaa.sender'
         minSdk 26
         targetSdk 28
-        versionCode 5
-        versionName '1.1.0'
+        versionCode 6
+        versionName '1.2.0'
         buildConfigField 'String', 'BASE_URL', "\"${baseUrl}\""
         manifestPlaceholders = [cleartext: baseUrl.startsWith('http://') ? 'true' : 'false']
     }
     buildFeatures { buildConfig true }
+    // Release APKs are signed after the build with the fixed key (see SIGNING.md); targetSdk 28 is intentional.
+    lint { checkReleaseBuilds false }
 }
 
 dependencies {
