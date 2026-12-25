@@ -2,47 +2,80 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#173f35"><meta name="description" content="إدارة الديون والمدفوعات بحساب مستقل وآمن">
+<meta name="theme-color" content="#172B4D"><meta name="description" content="إدارة الديون والمدفوعات بحساب مستقل وآمن">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png">
 <title>قضاء الديون</title>
 <style>
-:root{font-family:system-ui,"Noto Sans Arabic",Tahoma,Arial,sans-serif;color:#17231f;background:#f4f6f4}
-*{box-sizing:border-box}body{margin:0;-webkit-tap-highlight-color:transparent}
-header{background:#173f35;color:#fff;padding:14px max(16px,calc((100% - 640px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 14px}.account{font-size:12px;color:#d4e5dc;word-break:break-all}
-main{max-width:640px;margin:0 auto;padding:12px 12px 110px}
+:root{--navy:#172B4D;--gold:#C6A15B;--ivory:#F7F5EF;
+/* Every other tone is derived from the three identity colors. */
+--card:#FDFCF9;--line:#C6A15B59;--soft:#172B4D0D;--muted:#172B4DB3;--gold-soft:#C6A15B26;--shadow:0 6px 18px #172B4D12;
+font-family:"Noto Sans Arabic","Noto Kufi Arabic",system-ui,Tahoma,Arial,sans-serif;font-size:18px;line-height:1.6;color:var(--navy);background:var(--ivory)}
+*{box-sizing:border-box}body{margin:0;-webkit-tap-highlight-color:transparent;accent-color:var(--gold)}
 .hidden{display:none!important}
-.card{background:#fff;border:1px solid #e0e7e2;border-radius:16px;padding:14px;margin-bottom:10px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.stats .card{margin:0}.stats .due{grid-column:1/-1;background:#173f35;color:#fff;border:0}
-.stats small{opacity:.75}.stats strong{display:block;font-size:22px;margin-top:4px}
-button,.btn{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:12px;padding:10px 16px;background:#17634d;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-button.alt,.btn.alt{background:#e8efeb;color:#173f35}button.danger{background:#fbe9e9;color:#a32626}button.link{background:none;color:#17634d;text-decoration:underline}
-button:disabled{opacity:.55}
-header button{background:#ffffff1f;min-height:40px;flex:none}
-label{display:block;font-size:14px;color:#53645b;margin-bottom:12px}
-input,textarea,select{width:100%;margin-top:6px;border:1px solid #c5d3ca;border-radius:12px;padding:12px;font:inherit;font-size:16px;background:#fff;min-height:48px}
-textarea{min-height:80px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}.tabs button{background:#e8efeb;color:#173f35}.tabs button[aria-selected=true]{background:#173f35;color:#fff}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--ivory);border-bottom:3px solid var(--gold);padding:calc(10px + env(safe-area-inset-top)) max(14px,calc((100% - 640px)/2 + 14px)) 10px;display:flex;align-items:center;gap:12px;min-height:72px}
+header .titles{flex:1;min-width:0}h1{font-size:1.25rem;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account{font-size:.72rem;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{flex:none;width:52px;min-height:52px;padding:0;background:transparent;color:var(--gold);border:1.5px solid var(--line);border-radius:16px;position:relative}
+.icon-btn svg{width:26px;height:26px}
+.icon-btn.alert::after{content:"";position:absolute;top:7px;inset-inline-end:7px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid var(--navy)}
+main{max-width:640px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+h2{font-size:1.15rem;margin:0 0 12px}
+h3{font-size:1.05rem;margin:26px 4px 10px;display:flex;align-items:center;gap:8px}h3::before{content:"";width:6px;height:22px;border-radius:4px;background:var(--gold);flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+button,.btn{font:inherit;font-weight:700;min-height:54px;border:1.5px solid var(--gold);border-radius:16px;padding:8px 18px;background:var(--gold);color:var(--navy);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.navy{background:var(--navy);border-color:var(--navy);color:var(--ivory)}
+button.alt,.btn.alt{background:var(--card);color:var(--navy)}
+button.danger{background:transparent;color:var(--navy);border:1.5px dashed var(--navy)}
+button.link{background:none;border:0;color:var(--navy);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:6px;text-decoration-thickness:2px}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wide{width:100%}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.actions>*{flex:1 1 130px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:12px}
+input,textarea,select{width:100%;margin-top:6px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;background:var(--card);color:var(--navy);min-height:54px}
+input:focus,textarea:focus,select:focus{border-color:var(--gold);outline:3px solid var(--gold-soft)}
+input[readonly]{background:var(--soft)}
+textarea{min-height:90px}
+.search{position:relative;margin-bottom:12px}.search input{margin:0;padding-inline-start:50px;border-radius:18px}
+.search svg{position:absolute;inset-inline-start:16px;top:15px;width:24px;height:24px;color:var(--gold);pointer-events:none}
+.listhead{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 6px}.listhead b{font-size:.95rem}.listhead button{min-height:44px;padding:4px 8px;font-size:.85rem}
+.customer{width:100%;justify-content:flex-start;text-align:start;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;min-height:76px;margin-bottom:10px;box-shadow:var(--shadow)}
+.customer .avatar{flex:none;width:48px;height:48px;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-size:1.2rem}
+.customer .name{flex:1;font-size:1.15rem;overflow-wrap:anywhere}
+.customer svg{flex:none;width:22px;height:22px;color:var(--gold)}
+.name{font-weight:700;overflow-wrap:anywhere}
+.profile{display:flex;align-items:center;gap:14px}.profile>div{flex:1;min-width:0}.profile h2{margin:0;font-size:1.35rem;overflow-wrap:anywhere}
+.profile bdi{color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stats .card{margin:0;padding:12px 14px}.stats small{display:block;font-size:.8rem;color:var(--muted)}.stats strong{display:block;font-size:1.15rem;overflow-wrap:anywhere}
+.stats .due{grid-column:1/-1;background:var(--navy);border-color:var(--navy);text-align:center;padding:16px}.stats .due small{color:var(--ivory)}.stats .due strong{font-size:1.9rem;color:var(--gold)}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.name{font-weight:700;font-size:17px;word-break:break-word}.muted{color:#6d7b73;font-size:13px}
-.amount{font-weight:700;font-size:18px;white-space:nowrap}
-.pill{display:inline-block;background:#fff0d9;color:#855516;border-radius:20px;padding:2px 10px;font-size:12px}.pill.paid{background:#e4f4e9;color:#24633c}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions>*{flex:1 1 90px}
-.fab{position:fixed;inset-inline-end:max(16px,calc((100% - 640px)/2 + 12px));bottom:calc(18px + env(safe-area-inset-bottom));box-shadow:0 6px 20px #0004;border-radius:28px;min-height:56px;padding:0 22px}
-dialog{border:0;border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;margin:auto auto 0;max-height:92vh;overflow:auto;color:inherit}
-dialog::backdrop{background:#0b1f1999}
-.msg{font-size:14px;line-height:1.7;min-height:1px}.msg.error{color:#a32626}.msg.ok{color:#17634d}
-.empty{text-align:center;padding:30px 10px;color:#78847d}
-.payment{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #edf0ed;padding:6px 0}
-.sms-history{margin-top:10px;padding:10px;border-radius:12px;background:#f5f8f6;border:1px solid #e3ebe5}.sms-history>b{display:block;font-size:13px;margin-bottom:6px}.sms-result{padding:6px 0;border-top:1px solid #e4ebe6}.sms-result small{display:block;color:#6d7b73;margin-top:4px}.pill.sms-failed{background:#fbe9e9;color:#a32626}
+.muted{color:var(--muted);font-size:.85rem}
+.amount{font-weight:700;font-size:1.15rem;white-space:nowrap}
+.pill{display:inline-block;border:1.5px solid var(--gold);background:var(--gold-soft);border-radius:30px;padding:0 12px;font-size:.78rem;font-weight:700}
+.pill.paid{background:var(--gold)}.pill.sms-failed{background:var(--navy);border-color:var(--navy);color:var(--ivory)}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0;padding-top:0}.entry:last-child{padding-bottom:0}
+.entry>div{min-width:0;overflow-wrap:anywhere}.entry button{flex:none;min-height:48px;padding:4px 14px;font-size:.85rem}
+.entry .side{flex:none;text-align:end}
+.msg{font-size:.9rem;min-height:1px}
+.msg.error:not(:empty){background:var(--gold-soft);border-inline-start:5px solid var(--navy);border-radius:10px;padding:8px 12px;margin:8px 0}
+.msg.error:not(:empty)::before{content:"⚠ "}
+.empty{text-align:center;padding:30px 14px;color:var(--muted)}
+.brandmark{display:block;width:72px;height:72px;margin:0 auto 10px}
+dialog{border:0;border-top:4px solid var(--gold);border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:640px;margin:auto auto 0;max-height:92vh;overflow:auto;background:var(--ivory);color:var(--navy)}
+dialog::backdrop{background:#172B4DB3}
 </style></head>
 <body>
-<header><div><h1>قضاء الديون</h1><div class="account" id="accountLabel">ديونك وعملاؤك في حسابك الخاص</div></div><button id="logoutBtn" class="hidden" type="button">خروج</button></header>
+<header>
+<button id="backBtn" class="icon-btn hidden" type="button" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+<div class="titles"><h1 id="pageTitle">قضاء الديون</h1><div class="account" id="accountLabel">ديونك وعملاؤك في حسابك الخاص</div></div>
+<button id="settingsBtn" class="icon-btn hidden" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
 <main>
 <section id="loadingView" class="card empty"><p id="loadingText">جارٍ فتح حسابك…</p><button id="retryBtn" class="hidden" type="button">إعادة المحاولة</button></section>
 
 <section id="authView" class="card hidden">
+<img class="brandmark" src="./icon.svg" alt="">
 <h2 id="authTitle">دخول إلى حسابك</h2>
 <form id="authForm">
 <label id="nameField" class="hidden">الاسم<input id="authName" autocomplete="name" maxlength="80"></label>
@@ -55,55 +88,73 @@ dialog::backdrop{background:#0b1f1999}
 </section>
 
 <section id="appView" class="hidden">
+<div class="msg" id="syncStatus" aria-live="polite"></div>
+
+<div id="homeView">
+<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><input id="search" type="search" placeholder="ابحث عن عميل" aria-label="البحث عن عميل"></div>
+<button class="wide" id="addBtn" type="button">＋ إضافة عميل جديد</button>
+<div class="listhead"><b id="customerCount"></b><button class="link" id="refreshBtn" type="button">تحديث</button></div>
+<div id="list"></div>
+</div>
+
+<div id="customerView" class="hidden"></div>
+
+<div id="settingsView" class="hidden">
+<h3>ملخص الحساب</h3>
 <div class="stats">
 <div class="card due"><small>المتبقي للتحصيل</small><strong id="totalDue">0</strong></div>
 <div class="card"><small>إجمالي الديون</small><strong id="totalDebt">0</strong></div>
 <div class="card"><small>المحصّل</small><strong id="totalPaid">0</strong></div>
 </div>
+<h3>رسائل التذكير من شريحتك</h3>
 <section class="card" id="smsDeviceCard">
- <h2>رسائل التذكير من شريحتك</h2>
  <div class="muted" id="smsDeviceStatus">اربط هاتف أندرويد الذي يحتوي على شريحة المحل.</div>
  <div class="msg error" id="smsWarning" aria-live="polite"></div>
- <p class="muted"><a href="./downloads/qadaa-sms-1.2.0.apk" download>تنزيل تطبيق مرسل قضاء الديون 1.2.0 (APK)</a></p>
+ <p class="muted"><a href="./downloads/qadaa-sms-1.2.0.apk" download style="color:inherit">تنزيل تطبيق مرسل قضاء الديون 1.2.0 (APK)</a></p>
  <label>اسم الهاتف<input id="smsDeviceName" maxlength="80" value="هاتف المحل"></label>
  <label>رقم الشريحة<input id="smsPhoneNumber" type="tel" dir="ltr" placeholder="+9677xxxxxxxx"></label>
  <div class="actions"><button type="button" id="registerSmsBtn">ربط الهاتف / إنشاء رمز</button><button type="button" class="alt" id="pauseSmsBtn">إيقاف الإرسال</button></div>
  <div id="smsTokenArea" class="hidden">
   <p class="muted">انسخ هذا الرمز واحتفظ به في هاتف المحل. لن يظهر مرة أخرى بعد إغلاق هذه الصفحة.</p>
   <textarea id="smsDeviceToken" readonly dir="ltr"></textarea>
-  <button type="button" id="openNativeSmsBtn">فتح تطبيق مرسل الرسائل</button><button type="button" class="alt" id="copySmsTokenBtn">نسخ رمز الربط يدوياً</button>
+  <div class="actions"><button type="button" id="openNativeSmsBtn">فتح تطبيق مرسل الرسائل</button><button type="button" class="alt" id="copySmsTokenBtn">نسخ رمز الربط يدوياً</button></div>
  </div>
  <div class="msg" id="smsDeviceMessage" aria-live="polite"></div>
 </section>
-<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="debts" aria-selected="true">الديون</button><button type="button" role="tab" data-tab="customers" aria-selected="false">العملاء</button></div>
-<input id="search" type="search" placeholder="ابحث بالاسم أو رقم الهاتف" aria-label="بحث">
-<div class="row" style="align-items:center"><div class="msg" id="syncStatus" aria-live="polite"></div><button class="link" id="refreshBtn" type="button">تحديث</button></div>
-<div id="list"></div>
-<button class="fab" id="addBtn" type="button">＋ دين جديد</button>
+<button class="danger wide hidden" id="logoutBtn" type="button">تسجيل الخروج</button>
+</div>
 </section>
 </main>
 
 <dialog id="debtDialog"><form id="debtForm">
-<h2 id="formTitle">تسجيل دين جديد</h2>
+<h2 id="formTitle">عميل جديد</h2>
 <label>اسم العميل<input id="customer" required maxlength="100" list="customerNames" autocomplete="off"></label><datalist id="customerNames"></datalist>
 <label>رقم الهاتف<input id="phone" type="tel" maxlength="20" dir="ltr" placeholder="7xxxxxxxx"></label>
 <label>قيمة الدين (ر.ي)<input id="amount" inputmode="decimal" dir="ltr" required></label>
 <label>تاريخ الدين<input id="date" type="date" required></label>
 <label>ملاحظات<textarea id="notes" maxlength="1000"></textarea></label>
 <div class="msg error" id="debtError" aria-live="assertive"></div>
-<div class="actions"><button type="submit">حفظ الدين</button><button class="alt" type="button" data-close>إلغاء</button></div>
+<div class="actions"><button type="submit">حفظ</button><button class="alt" type="button" data-close>إلغاء</button></div>
+</form></dialog>
+
+<dialog id="customerDialog"><form id="customerForm">
+<h2>تعديل بيانات العميل</h2>
+<label>اسم العميل<input id="editName" required maxlength="100" autocomplete="off"></label>
+<label>رقم الهاتف<input id="editPhone" type="tel" maxlength="20" dir="ltr" placeholder="7xxxxxxxx"></label>
+<div class="msg error" id="customerError" aria-live="assertive"></div>
+<div class="actions"><button type="submit">حفظ التعديل</button><button class="alt" type="button" data-close>إلغاء</button></div>
 </form></dialog>
 
 <dialog id="payDialog"><form id="payForm">
-<h2 id="payTitle">تسجيل دفعة</h2><p class="muted" id="payLeft"></p>
+<h2 id="payTitle">تسجيل دفعة</h2>
+<label id="payDebtField">على أي دين؟<select id="payDebt"></select></label>
+<p class="muted" id="payLeft"></p>
 <label>المبلغ المدفوع (ر.ي)<input id="payAmount" inputmode="decimal" dir="ltr" required></label>
 <label>تاريخ الدفعة<input id="payDate" type="date" required></label>
 <label>ملاحظة<input id="payNote" maxlength="500"></label>
 <div class="msg error" id="payError" aria-live="assertive"></div>
 <div class="actions"><button type="submit">حفظ الدفعة</button><button class="alt" type="button" data-close>إلغاء</button></div>
 </form></dialog>
-
-<dialog id="historyDialog"><h2 id="historyTitle"></h2><div id="historyBody"></div><div class="msg error" id="historyError"></div><div class="actions"><button class="alt" type="button" data-close>إغلاق</button></div></dialog>
 
 <script type="module" src="./app.js"></script>
 </body></html>
